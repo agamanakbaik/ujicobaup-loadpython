@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marhaban AI - Sistem SPK</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            /* Mencegah highlight biru saat tap di HP */
+            -webkit-tap-highlight-color: transparent; 
+        }
+        
+        /* Custom Scrollbar (Desktop) */
+         ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+         ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+         ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 10px;
+        }
+         ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Fade-in Animation */
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 flex h-screen overflow-hidden text-slate-800 selection:bg-emerald-200 selection:text-emerald-900">
+
+    <aside id="sidebar" class="hidden md:flex w-64 bg-[#0B1120] border-r border-slate-800/80 flex-col transition-all duration-300 relative z-20 shadow-xl">
+        <div class="h-16 flex items-center justify-center border-b border-slate-800/80 bg-[#0B1120] relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 blur-3xl rounded-full"></div>
+            
+            <span id="logo-text" class="text-xl font-black tracking-wider text-white transition-opacity duration-300 z-10">
+                MARHABAN<span class="text-emerald-400 font-medium"> AI</span>
+            </span>
+            <span id="logo-icon" class="hidden text-2xl font-black text-emerald-400 drop-shadow-lg z-10">
+                M<span class="text-white text-sm">AI</span>
+            </span>
+        </div>
+
+        <nav class="flex-1 py-6 space-y-1 overflow-x-hidden overflow-y-auto px-3">
+            <p id="menu-label" class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 transition-opacity duration-300">Menu Utama</p>
+
+            <div class="space-y-1">
+                <button onclick="toggleAccordion('acc-segmentasi')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-all duration-200 text-slate-400 hover:bg-slate-800/50 hover:text-emerald-400 group focus:outline-none">
+                    <div class="flex items-center">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span class="menu-text ml-3 whitespace-nowrap text-sm font-semibold text-slate-300 group-hover:text-white transition-colors">Segmentasi Mitra</span>
+                    </div>
+                    <svg id="icon-acc-segmentasi" class="w-4 h-4 transition-transform duration-300 rotate-180 text-slate-500 group-hover:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+
+                <div id="acc-segmentasi" class="flex flex-col space-y-1 pl-11 pr-2 py-1 overflow-hidden transition-all duration-300">
+                    <div class="relative border-l border-slate-700 ml-2 pl-3 space-y-1.5">
+                        <a href="#" id="menu-kelola" class="menu-item flex items-center px-3 py-2 text-xs font-semibold rounded-lg text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 transition-colors">
+                            <span class="mr-2 text-[14px]">📤</span> Kelola Dataset
+                        </a>
+                        <a href="#" id="menu-dashboard" class="menu-item flex items-center px-3 py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors">
+                            <span class="mr-2 text-[14px]">📊</span> Dashboard Analisis
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <a href="/prediksi_rf" class="flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 group relative mt-2 
+                {% if request.path == '/prediksi_rf' %}
+                    bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/20
+                {% else %}
+                    text-slate-400 hover:bg-slate-800/50 hover:text-white
+                {% endif %}">
+                <svg class="w-5 h-5 flex-shrink-0 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                <span class="menu-text ml-3 whitespace-nowrap transition-opacity duration-300">Prediksi Produk</span>
+            </a>
+        </nav>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0 bg-slate-50 relative">
+        
+        <header class="h-16 bg-white/80 backdrop-blur-lg border-b border-slate-200 flex items-center justify-between px-4 lg:px-8 z-20 sticky top-0 shadow-sm shadow-slate-100/50">
+            <div class="flex items-center gap-4">
+                <button id="toggleSidebar" class="hidden md:block p-2 rounded-xl text-slate-500 bg-white border border-slate-200 hover:bg-slate-50 hover:text-emerald-600 focus:outline-none transition-all shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h7"></path></svg>
+                </button>
+                
+                <div class="hidden sm:flex flex-col">
+                    <h2 class="text-base font-bold text-slate-800 leading-tight">Sistem Cerdas Pengambilan Keputusan</h2>
+                    <p class="text-[11px] font-medium text-slate-500">Dashboard Administrator</p>
+                </div>
+
+                <div class="md:hidden flex items-center">
+                    <span class="text-lg font-black tracking-wider text-slate-800">
+                        M<span class="text-emerald-500 font-medium">AI</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 sm:gap-6">
+                <button class="relative p-2 text-slate-400 hover:text-emerald-600 transition-colors">
+                    <svg class="w-6 h-6 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                    <span class="absolute top-1 right-2 sm:right-1.5 w-2.5 h-2.5 sm:w-2 sm:h-2 bg-red-500 rounded-full border-2 border-white"></span>
+                </button>
+
+                <div class="relative md:border-l md:border-slate-200 md:pl-6 hidden md:block">
+                    <button id="desktop-profile-btn" class="flex items-center gap-2 focus:outline-none group">
+                        <div class="text-right">
+                            <p class="text-sm font-bold text-slate-800 leading-none group-hover:text-emerald-600 transition-colors">Administrator</p>
+                            <p class="text-[11px] font-semibold text-slate-500 mt-1">Marhaban Parfum</p>
+                        </div>
+                        <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+
+                    <div id="desktop-profile-dropdown" class="absolute right-0 mt-4 w-56 bg-white rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 py-2 hidden z-50 transform origin-top-right transition-all">
+                        <!-- <a href="#" class="flex items-center px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-emerald-600 transition-colors">
+                            <svg class="w-4 h-4 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                            Profil Saya
+                        </a> -->
+                        <a href="#" class="flex items-center px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-emerald-600 transition-colors">
+                            <svg class="w-4 h-4 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            Pengaturan Sistem
+                        </a>
+                        
+                        <div class="h-px bg-slate-100 my-1"></div>
+                        
+                        <a href="/logout" class="flex items-center px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors group">
+                            <svg class="w-4 h-4 mr-3 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                            Keluar Akun
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6 pb-24 md:pb-6 fade-in">
+            <div class="max-w-7xl mx-auto">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+
+        <div id="mobile-profile-dropdown" class="md:hidden fixed bottom-20 right-4 w-56 bg-white rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-slate-100 py-2 hidden z-50 transform origin-bottom-right transition-all">
+            <div class="px-4 py-3 border-b border-slate-100 mb-1">
+                <p class="text-sm font-bold text-slate-800">Administrator</p>
+                <p class="text-[11px] font-semibold text-slate-500">Marhaban Parfum</p>
+            </div>
+
+            <a href="#" class="flex items-center px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-emerald-600 transition-colors">
+                <svg class="w-4 h-4 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                Profil Saya
+            </a>
+            <a href="#" class="flex items-center px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-emerald-600 transition-colors">
+                <svg class="w-4 h-4 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                Pengaturan Sistem
+            </a>
+            
+            <div class="h-px bg-slate-100 my-1"></div>
+            
+            <a href="/logout" class="flex items-center px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors group">
+                <svg class="w-4 h-4 mr-3 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                Keluar Akun
+            </a>
+        </div>
+
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-lg border-t border-slate-200 flex justify-around items-center h-16 z-40 px-2 pb-safe">
+            
+            <a href="#" class="flex flex-col items-center justify-center w-full h-full text-slate-400 hover:text-emerald-500 transition-colors">
+                <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+                <span class="text-[10px] font-bold">Kelola Dataset</span>
+            </a>
+
+            <a href="#" class="flex flex-col items-center justify-center w-full h-full text-slate-400 hover:text-emerald-500 transition-colors">
+                <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                <span class="text-[10px] font-bold">Dashboard Analisis</span>
+            </a>
+
+            <a href="/prediksi_rf" class="flex flex-col items-center justify-center w-full h-full transition-colors 
+                {% if request.path == '/prediksi_rf' %} text-emerald-500 {% else %} text-slate-400 hover:text-emerald-500 {% endif %}">
+                <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                <span class="text-[10px] font-bold">Prediksi</span>
+            </a>
+
+            <button id="mobile-profile-btn" class="flex flex-col items-center justify-center w-full h-full text-slate-400 hover:text-emerald-500 transition-colors focus:outline-none">
+                <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                <span class="text-[10px] font-bold">Akun</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        // DOM Elements Sidebar
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.getElementById('toggleSidebar');
+        const logoText = document.getElementById('logo-text');
+        const logoIcon = document.getElementById('logo-icon');
+        const menuLabel = document.getElementById('menu-label');
+        const menuTexts = document.querySelectorAll('.menu-text');
+
+        // Toggle Accordion Sidebar
+        function toggleAccordion(id) {
+            const el = document.getElementById(id);
+            const icon = document.getElementById('icon-' + id);
+            
+            if (sidebar && sidebar.classList.contains('w-20')) {
+                if(toggleBtn) toggleBtn.click();
+            }
+            
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                setTimeout(() => el.style.opacity = '1', 10);
+                icon.classList.add('rotate-180');
+            } else {
+                el.style.opacity = '0';
+                setTimeout(() => el.classList.add('hidden'), 300);
+                icon.classList.remove('rotate-180');
+            }
+        }
+
+        // Toggle Sidebar Desktop
+        if(toggleBtn) {
+            toggleBtn.addEventListener('click', () => {
+                if (sidebar.classList.contains('w-64')) {
+                    sidebar.classList.replace('w-64', 'w-20');
+                    logoText.classList.add('hidden');
+                    logoIcon.classList.remove('hidden');
+                    menuLabel.classList.add('hidden');
+                    menuTexts.forEach(text => {
+                        text.classList.add('opacity-0');
+                        setTimeout(() => text.classList.add('hidden'), 150);
+                    });
+                } else {
+                    sidebar.classList.replace('w-20', 'w-64');
+                    logoIcon.classList.add('hidden');
+                    logoText.classList.remove('hidden');
+                    setTimeout(() => menuLabel.classList.remove('hidden'), 150);
+                    menuTexts.forEach(text => {
+                        text.classList.remove('hidden');
+                        setTimeout(() => text.classList.remove('opacity-0'), 10);
+                    });
+                }
+            });
+        }
+
+        // --- Logika untuk Dropdown Profil ---
+        const desktopProfileBtn = document.getElementById('desktop-profile-btn');
+        const desktopProfileDropdown = document.getElementById('desktop-profile-dropdown');
+        
+        const mobileProfileBtn = document.getElementById('mobile-profile-btn');
+        const mobileProfileDropdown = document.getElementById('mobile-profile-dropdown');
+
+        // Toggle Desktop Menu
+        if(desktopProfileBtn) {
+            desktopProfileBtn.addEventListener('click', (e) => {
+                e.stopPropagation(); 
+                desktopProfileDropdown.classList.toggle('hidden');
+            });
+        }
+
+        // Toggle Mobile Menu
+        if(mobileProfileBtn) {
+            mobileProfileBtn.addEventListener('click', (e) => {
+                e.stopPropagation(); 
+                mobileProfileDropdown.classList.toggle('hidden');
+            });
+        }
+
+        // Menutup dropdown jika user mengklik area kosong di layar
+        document.addEventListener('click', (e) => {
+            if (desktopProfileBtn && !desktopProfileBtn.contains(e.target) && !desktopProfileDropdown.contains(e.target)) {
+                desktopProfileDropdown.classList.add('hidden');
+            }
+            if (mobileProfileBtn && !mobileProfileBtn.contains(e.target) && !mobileProfileDropdown.contains(e.target)) {
+                mobileProfileDropdown.classList.add('hidden');
+            }
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

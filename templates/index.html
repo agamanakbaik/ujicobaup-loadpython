@@ -1,0 +1,862 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<div class="max-w-7xl mx-auto pb-12">
+
+    <div id="view-kelola" class="space-y-12 animate-fade-in block">
+
+        <section id="langkah1-container" class="transition-all duration-500">
+            <div class="bg-white rounded-xl shadow-sm p-8 border-t-4 border-blue-500 max-w-2xl">
+                <h2 class="text-xl font-bold text-gray-800 mb-2">1️⃣ Gabung Laporan Transaksi</h2>
+                <p class="text-gray-600 mb-4 text-sm">Upload laporan transaksi bulanan untuk digabung menjadi satu
+                    Master Data.</p>
+                <form id="formUpload" class="space-y-4">
+                    <div class="w-full">
+                        <input type="file" id="dropzone-file" accept=".xlsx" multiple required
+                            class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-300 rounded-md p-1" />
+                    </div>
+                    <button type="submit"
+                        class="w-full text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg text-sm px-5 py-3 transition mt-4 shadow-sm">
+                        Gabungkan & Simpan ke Database
+                    </button>
+                </form>
+            </div>
+
+            <div id="section-data-master" class="hidden mt-8">
+                <div class="bg-white rounded-xl shadow-sm border border-blue-200 overflow-hidden">
+                    <div
+                        class="p-5 border-b border-blue-200 flex flex-col xl:flex-row justify-between items-start xl:items-center bg-blue-50 gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-800">📂 Preview Data Master Transaksi</h3>
+                            <p class="text-sm text-gray-600">Download data ringkasan untuk dianalisis pada Langkah 2 di
+                                bawah.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span id="badgeTotalData"
+                                class="bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-full shadow-sm">0
+                                Baris Data</span>
+                            <button id="btnDownloadLengkap" type="button"
+                                class="bg-gray-600 hover:bg-gray-700 text-white text-sm font-bold px-4 py-2 rounded-lg shadow-sm transition flex items-center gap-2">Download
+                                Master Lengkap</button>
+                            <button id="btnDownloadRingkasan" type="button"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 rounded-lg shadow-sm transition flex items-center gap-2">Download
+                                Ringkasan Mitra</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-80">
+                        <table class="w-full text-sm text-left text-gray-500">
+                            <thead class="text-xs text-gray-700 uppercase bg-white sticky top-0 shadow-sm">
+                                <tr>
+                                    <th class="px-6 py-4 w-12 text-center">No.</th>
+                                    <th class="px-6 py-4">Nama Customer / Mitra</th>
+                                    <th class="px-6 py-4 text-center">Total Nota (Freq)</th>
+                                    <th class="px-6 py-4 text-right">Total Belanja (Monetary)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBodyMaster"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div id="pemisah-langkah" class="relative flex py-5 items-center transition-all duration-500">
+            <div class="flex-grow border-t border-gray-300 border-dashed border-2"></div>
+            <span class="flex-shrink-0 mx-4 text-gray-500 text-sm font-bold uppercase tracking-widest">Lanjut ke
+                Analisis</span>
+            <div class="flex-grow border-t border-gray-300 border-dashed border-2"></div>
+        </div>
+
+        <section id="langkah2-container">
+            <div id="containerAwalKmeans"
+                class="bg-white rounded-xl shadow-sm p-8 border-t-4 border-emerald-500 max-w-2xl transition-all duration-500">
+                <h2 class="text-xl font-bold text-gray-800 mb-2">2️⃣ Analisis Perilaku Mitra (K-Means AI)</h2>
+                <p class="text-gray-600 mb-6 text-sm">Upload file Excel yang baru Anda download di atas.</p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase mb-1">File Target (.xlsx)</label>
+                        <input type="file" id="dropzone-kmeans" accept=".xlsx"
+                            class="block w-full text-sm text-gray-500 border rounded-lg p-2 bg-gray-50 focus:ring-emerald-500 cursor-pointer" />
+                    </div>
+                    <p class="text-xs italic text-gray-400">Pilih file untuk memulai analisis dan otomatis berpindah ke
+                        Dashboard...</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="view-dashboard" class="hidden animate-fade-in">
+        <div id="containerHasilKmeans" class="grid grid-cols-1 xl:grid-cols-4 gap-8 items-start">
+            <div id="areaHasilKiri" class="xl:col-span-3 space-y-8 transition-all duration-300">
+
+                <div
+                    class="bg-white rounded-xl shadow-sm p-6 border-t-4 border-emerald-500 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <h3 class="font-bold text-gray-800 text-xl">💡 Statistik Hasil Segmentasi (Mitra Aktif)</h3>
+                        <p class="font-black text-gray-800 text-lg"><span id="totMitra">0</span> Mitra | <span
+                                id="totOmzet" class="text-emerald-600">Rp 0</span></p>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button id="btnSettings" type="button" class="bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 rounded-lg transition border border-gray-300 shadow-sm" title="Pengaturan Parameter AI">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        </button>
+                        
+                        <button id="btnTogglePanel" type="button"
+                            class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition border border-gray-300 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1">
+                                </path>
+                            </svg>
+                            <span id="teksToggle">Sembunyikan Eksperimen</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                        <h3 class="font-bold text-gray-800 mb-4">📈 Metode Elbow (K-Optimal)</h3>
+                        <div class="relative h-64 w-full"><canvas id="chartElbow"></canvas></div>
+                    </div>
+                    <div
+                        class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 bg-gray-50 flex flex-col justify-center text-center">
+                        <h3 class="font-bold text-gray-800 mb-4 border-b pb-2 uppercase text-xs tracking-widest">
+                            Kualitas Model AI</h3>
+                        <div class="mb-6">
+                            <p class="text-xs text-gray-400 font-bold uppercase">Silhouette Score</p><span
+                                id="valSilhouette" class="text-4xl font-black text-gray-800">0.00</span>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-400 font-bold uppercase">Iterasi Pelatihan</p><span
+                                id="valIterasi" class="text-4xl font-black text-blue-600">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                        <h3 class="font-bold text-gray-800 mb-4">🌌 Visualisasi Persebaran Mitra (PCA)</h3>
+                        <div class="relative h-80 w-full"><canvas id="chartPCA"></canvas></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                        <h3 class="font-bold text-gray-800 mb-4">🔍 Rata-rata Performa Per Segmen</h3>
+                        <div class="overflow-x-auto rounded-lg border">
+                            <table class="w-full text-sm text-left">
+                                <thead class="text-xs text-gray-700 bg-gray-100 uppercase">
+                                    <tr>
+                                        <th class="px-4 py-3">Segmen</th>
+                                        <th class="px-4 py-3 text-center">Avg Recency</th>
+                                        <th class="px-4 py-3 text-center">Avg Freq</th>
+                                        <th class="px-4 py-3 text-right">Avg Monetary</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="centroidBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div
+                        class="p-6 border-b flex flex-col xl:flex-row justify-between items-start xl:items-center bg-gray-50 gap-4">
+                        <h3 class="text-lg font-bold text-gray-800">📊 Detail Klasifikasi Data</h3>
+
+                        <div class="flex flex-col sm:flex-row gap-3 w-full xl:w-auto">
+                            <div class="relative w-full sm:w-64">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                    </svg>
+                                </div>
+                                <input type="text" id="searchInput"
+                                    class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-emerald-500 focus:border-emerald-500 block w-full pl-10 p-2"
+                                    placeholder="Cari nama mitra aktif...">
+                            </div>
+
+                            <select id="filterCluster"
+                                class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-emerald-500 focus:border-emerald-500 block p-2"></select>
+
+                            <button id="btnDownloadKmeans" type="button"
+                                class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                </svg> Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-96 relative">
+                        <table class="w-full text-sm text-left text-gray-500">
+                            <thead
+                                class="text-xs text-gray-700 uppercase bg-white sticky top-0 shadow-sm border-b font-bold z-10">
+                                <tr>
+                                    <th class="px-6 py-4 w-12 text-center">No.</th>
+                                    <th class="px-6 py-4">Nama Customer</th>
+                                    <th class="px-6 py-4">Segmen (Klaster)</th>
+                                    <th class="px-6 py-4 text-center">Recency</th>
+                                    <th class="px-6 py-4 text-center">Freq</th>
+                                    <th class="px-6 py-4 text-right">Monetary</th>
+                                    <th class="px-6 py-4">Keterangan Profil</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBodyKmeans"></tbody>
+                        </table>
+                        <div id="noDataMessage" class="hidden py-8 text-center text-gray-500 font-medium">Mitra tidak
+                            ditemukan.</div>
+                    </div>
+                </div>
+
+                <div id="containerMitraGugur"
+                    class="hidden bg-white rounded-xl shadow-sm border border-red-200 overflow-hidden mt-8">
+                    <div
+                        class="p-6 border-b flex flex-col xl:flex-row justify-between items-start xl:items-center bg-red-50 gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-red-800 flex items-center gap-2">🚨 Daftar Mitra Gugur
+                                (Blacklist)</h3>
+                            <p class="text-xs text-red-600 mt-1 font-medium">Mitra dalam antrean ini tidak memiliki
+                                riwayat transaksi atau telah melewati batas 90 hari tanpa order.</p>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto">
+                            <span
+                                class="bg-red-600 text-white px-4 py-2 rounded-full text-xs font-black shadow-sm tracking-wider whitespace-nowrap"
+                                id="badgeMitraGugur">-</span>
+
+                            <div class="relative w-full sm:w-56">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                    </svg>
+                                </div>
+                                <input type="text" id="searchInputGugur"
+                                    class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-red-500 focus:border-red-500 block w-full pl-10 p-2"
+                                    placeholder="Cari mitra gugur...">
+                            </div>
+
+                            <button id="btnDownloadGugur" type="button"
+                                class="flex-shrink-0 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                </svg> Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-80 relative">
+                        <table class="w-full text-sm text-left">
+                            <thead
+                                class="text-xs text-red-800 uppercase bg-red-100 sticky top-0 shadow-sm font-bold z-10">
+                                <tr>
+                                    <th class="px-6 py-4 w-12 text-center">No.</th>
+                                    <th class="px-6 py-4">Nama Mitra</th>
+                                    <th class="px-6 py-4 text-center">Kategori Pendaftaran</th>
+                                    <th class="px-6 py-4 text-center">Lama Pasif (Recency)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBodyGugur" class="text-gray-700"></tbody>
+                        </table>
+                        <div id="noDataMessageGugur" class="hidden py-8 text-center text-gray-500 font-medium">Mitra
+                            gugur tidak ditemukan.</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="panelEksperimenRight"
+                class="xl:col-span-1 bg-white rounded-xl shadow-md border-t-4 border-gray-800 p-6 sticky top-4 transition-all duration-300">
+                <h3 class="font-black text-gray-800 text-lg mb-1 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4">
+                        </path>
+                    </svg> Panel Eksperimen
+                </h3>
+                <p class="text-[11px] text-gray-500 mb-6 pb-4 border-b">Ubah parameter ini jika Anda ingin menganalisis
+                    data dari sudut pandang lain.</p>
+
+                <form id="formKmeansEksperimen" class="space-y-6">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Jumlah Klaster (K)</label>
+                        <div class="flex items-center justify-between bg-gray-50 p-2 rounded-lg border">
+                            <input type="range" id="rangeK" min="2" max="8" value="3"
+                                class="w-2/3 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-emerald-600">
+                            <span id="valK"
+                                class="font-black text-emerald-700 bg-emerald-100 px-3 py-1 rounded-md border border-emerald-200">3</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Tambahan Kolom
+                            Analisis</label>
+                        <div id="containerCheckbox" class="flex flex-col gap-2 max-h-60 overflow-y-auto pr-1"></div>
+                    </div>
+                    <div class="pt-4">
+                        <button type="submit"
+                            class="w-full bg-gray-800 hover:bg-black text-white py-3 rounded-lg text-sm font-bold shadow-md transition">
+                            Proses Analisis Ulang
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modalSettings" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-lg mx-4">
+        <div class="flex justify-between items-center border-b pb-3 mb-4">
+            <h3 class="font-bold text-lg text-gray-800">⚙️ Pengaturan Parameter (Rule-Based)</h3>
+            <button id="closeModal" class="text-gray-400 hover:text-red-500 font-bold text-xl">&times;</button>
+        </div>
+        <form id="formSettings" class="space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Mode Batasan Monetary</label>
+                    <select id="paramModeMonetary" class="w-full border rounded p-2 text-sm bg-gray-50 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="kpi">Gunakan Batas KPI Bisnis</option>
+                        <option value="murni">Bebaskan AI (Murni K-Means)</option>
+                    </select>
+                </div>
+                <div id="wrapperTargetOmzet">
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Target Monetary (Rp)</label>
+                    <input type="number" id="paramTargetOmzet" value="2000000" class="w-full border rounded p-2 text-sm" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Batas Pasif (Hari)</label>
+                    <input type="number" id="paramBatasHari" value="90" class="w-full border rounded p-2 text-sm" required>
+                    <p class="text-[10px] text-gray-400 mt-1">> Hari = Blacklist</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Target Freq (Nota/Bln)</label>
+                    <input type="number" id="paramTargetFreq" value="1" class="w-full border rounded p-2 text-sm" required>
+                </div>
+            </div>
+            <div class="border-t pt-4">
+                <h4 class="text-xs font-bold text-gray-800 mb-3 uppercase tracking-wider">Persentase Bobot Akhir</h4>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-blue-600 mb-1">Recency (%)</label>
+                        <input type="number" id="paramBobotR" value="20" class="w-full border rounded p-2 text-sm bg-blue-50" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-green-600 mb-1">Frequency (%)</label>
+                        <input type="number" id="paramBobotF" value="40" class="w-full border rounded p-2 text-sm bg-green-50" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-amber-600 mb-1">Monetary (%)</label>
+                        <input type="number" id="paramBobotM" value="40" class="w-full border rounded p-2 text-sm bg-amber-50" required>
+                    </div>
+                </div>
+            </div>
+            <button type="button" id="btnSimpanSettings" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-lg mt-4 transition">Simpan Pengaturan</button>
+        </form>
+    </div>
+</div>
+
+<style>
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .animate-fade-in {
+        animation: fadeIn 0.4s ease-out forwards;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // ==========================================
+    // LOGIKA TAB VIEW & SIDEBAR
+    // ==========================================
+    const viewKelola = document.getElementById('view-kelola');
+    const viewDashboard = document.getElementById('view-dashboard');
+    const menuKelola = document.getElementById('menu-kelola');
+    const menuDashboard = document.getElementById('menu-dashboard');
+
+    function setActiveMenu(activeId) {
+        if (menuKelola && menuDashboard) {
+            menuKelola.className = 'menu-item block px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors';
+            menuDashboard.className = 'menu-item block px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors';
+            document.getElementById(activeId).className = 'menu-item block px-4 py-2 text-sm font-bold rounded-lg text-emerald-400 bg-slate-800 transition-colors';
+        }
+    }
+
+    function switchView(viewName) {
+        if (viewName === 'kelola') {
+            viewKelola.classList.remove('hidden');
+            viewDashboard.classList.add('hidden');
+            setActiveMenu('menu-kelola');
+        } else if (viewName === 'dashboard') {
+            viewDashboard.classList.remove('hidden');
+            viewKelola.classList.add('hidden');
+            setActiveMenu('menu-dashboard');
+        }
+    }
+
+    if (menuKelola) {
+        menuKelola.addEventListener('click', (e) => {
+            e.preventDefault();
+            switchView('kelola');
+        });
+    }
+
+    if (menuDashboard) {
+        menuDashboard.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (sessionStorage.getItem('kmeansData')) {
+                switchView('dashboard');
+            } else {
+                Swal.fire('Data Kosong', 'Anda harus memproses Analisis Perilaku Mitra terlebih dahulu.', 'warning');
+            }
+        });
+    }
+
+    // ==========================================
+    // LOGIKA MODAL PENGATURAN K-MEANS + INTERFACE TOGGLE IDE AGAM
+    // ==========================================
+    const modalSettings = document.getElementById('modalSettings');
+    document.getElementById('btnSettings').addEventListener('click', () => modalSettings.classList.remove('hidden'));
+    document.getElementById('closeModal').addEventListener('click', () => modalSettings.classList.add('hidden'));
+    
+    // Fungsi membuat input target nominal meredup jika memilih "Bebaskan AI"
+    document.getElementById('paramModeMonetary').addEventListener('change', function(e) {
+        const wrapper = document.getElementById('wrapperTargetOmzet');
+        const inputOmzet = document.getElementById('paramTargetOmzet');
+        if (e.target.value === 'murni') {
+            wrapper.classList.add('opacity-40');
+            inputOmzet.disabled = true;
+        } else {
+            wrapper.classList.remove('opacity-40');
+            inputOmzet.disabled = false;
+        }
+    });
+
+    document.getElementById('btnSimpanSettings').addEventListener('click', () => {
+        let r = parseInt(document.getElementById('paramBobotR').value);
+        let f = parseInt(document.getElementById('paramBobotF').value);
+        let m = parseInt(document.getElementById('paramBobotM').value);
+        
+        if (r + f + m !== 100) {
+            return Swal.fire('Error', 'Total persentase bobot harus 100%!', 'error');
+        }
+        
+        modalSettings.classList.add('hidden');
+        Swal.fire('Tersimpan', 'Parameter berhasil diubah. Silakan klik "Proses Analisis Ulang" di Panel Eksperimen untuk menerapkan.', 'success');
+    });
+
+    // ==========================================
+    // FUNGSI HELPER
+    // ==========================================
+    function downloadExcel(base64Data, namaFile) {
+        if (!base64Data) {
+            Swal.fire('Data Kosong', 'Harap proses file terlebih dahulu.', 'warning');
+            return;
+        }
+        const byteCharacters = atob(base64Data);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) byteNumbers[i] = byteCharacters.charCodeAt(i);
+        const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a');
+        a.href = window.URL.createObjectURL(blob);
+        a.download = namaFile;
+        a.click();
+    }
+
+    function masukKeLangkah2() {
+        document.getElementById('langkah1-container').classList.add('hidden');
+        document.getElementById('pemisah-langkah').classList.add('hidden');
+        document.getElementById('containerAwalKmeans').classList.add('hidden');
+    }
+
+    function renderCheckboxes(headersArray) {
+        const container = document.getElementById('containerCheckbox');
+        container.innerHTML = '';
+        headersArray.forEach(h => {
+            container.innerHTML += `
+                <label class="flex items-center gap-3 p-2 bg-white border border-gray-200 hover:bg-emerald-50 rounded-lg cursor-pointer transition">
+                    <input type="checkbox" name="fiturTarget" value="${h}" class="w-4 h-4 text-emerald-600 rounded">
+                    <span class="text-xs font-bold text-gray-700 truncate">${h}</span>
+                </label>
+            `;
+        });
+    }
+
+    // ==========================================
+    // LOGIKA LANGKAH 1: GABUNG LAPORAN
+    // ==========================================
+    function renderMasterUI(result) {
+        const tbody = document.getElementById('tableBodyMaster');
+        tbody.innerHTML = '';
+        result.data_master.forEach((row, index) => {
+            tbody.innerHTML += `
+                <tr class="border-b bg-white hover:bg-gray-50 transition">
+                    <td class="px-6 py-4 text-center font-bold text-gray-500">${index + 1}</td>
+                    <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">${row['Nama Customer']}</td>
+                    <td class="px-6 py-4 text-center whitespace-nowrap">${row.Frequency || row.Total_Nota}x</td>
+                    <td class="px-6 py-4 text-right font-semibold whitespace-nowrap text-green-600">Rp ${row.Monetary ? row.Monetary.toLocaleString('id-ID') : 0}</td>
+                </tr>`;
+        });
+        document.getElementById('badgeTotalData').textContent = `${result.data_master.length} Baris Data`;
+        document.getElementById('section-data-master').classList.remove('hidden');
+
+        document.getElementById('btnDownloadLengkap').onclick = () => downloadExcel(result.file_b64, "Master_Behavior_Lengkap.xlsx");
+        document.getElementById('btnDownloadRingkasan').onclick = () => downloadExcel(result.file_summary_b64, "Ringkasan_Behavior_Mitra.xlsx");
+    }
+
+    document.getElementById('formUpload').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const filesLaporan = document.getElementById('dropzone-file').files;
+        const formData = new FormData();
+        for (let i = 0; i < filesLaporan.length; i++) formData.append('fileExcel', filesLaporan[i]);
+        Swal.fire({ title: 'Menyimpan ke Database...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        try {
+            const response = await fetch('/proses', { method: 'POST', body: formData });
+            const result = await response.json();
+            if (response.ok && result.status === 'success') {
+                sessionStorage.setItem('masterData_Marhaban', JSON.stringify(result));
+                renderMasterUI(result);
+                Swal.fire('Berhasil!', 'Data tersimpan.', 'success');
+                this.reset();
+            } else { throw new Error(result.pesan); }
+        } catch (err) { Swal.fire('Error', 'Gagal memproses file.', 'error'); }
+    });
+
+    // ==========================================
+    // LOGIKA LANGKAH 2: EKSPERIMEN K-MEANS 
+    // ==========================================
+    let myChartPCA = null;
+    let myChartElbow = null;
+    let globalKmeansData = [];
+    let globalGugurData = [];
+
+    document.getElementById('rangeK').addEventListener('input', e => document.getElementById('valK').textContent = e.target.value);
+
+    document.getElementById('btnTogglePanel').addEventListener('click', function () {
+        const panel = document.getElementById('panelEksperimenRight');
+        const areaKiri = document.getElementById('areaHasilKiri');
+        const teks = document.getElementById('teksToggle');
+
+        if (panel.classList.contains('hidden')) {
+            panel.classList.remove('hidden');
+            areaKiri.classList.remove('xl:col-span-4');
+            areaKiri.classList.add('xl:col-span-3');
+            teks.textContent = "Sembunyikan Eksperimen";
+            this.classList.replace('bg-emerald-100', 'bg-gray-100');
+            this.classList.replace('text-emerald-700', 'text-gray-700');
+        } else {
+            panel.classList.add('hidden');
+            areaKiri.classList.remove('xl:col-span-3');
+            areaKiri.classList.add('xl:col-span-4');
+            teks.textContent = "Tampilkan Eksperimen";
+            this.classList.replace('bg-gray-100', 'bg-emerald-100');
+            this.classList.replace('text-gray-700', 'text-emerald-700');
+        }
+    });
+
+    document.getElementById('dropzone-kmeans').addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const headers = XLSX.utils.sheet_to_json(firstSheet, { header: 1 })[0];
+
+            const validHeaders = [];
+            headers.forEach(h => {
+                if (h && String(h).trim() !== '' && h !== 'Nama Customer' && h !== 'Tgl. Pesanan' && h !== 'Total Transaksi' && h !== 'Nama Mitra') {
+                    validHeaders.push(h);
+                }
+            });
+
+            sessionStorage.setItem('kmeansHeaders', JSON.stringify(validHeaders));
+            renderCheckboxes(validHeaders);
+            document.getElementById('formKmeansEksperimen').dispatchEvent(new Event('submit'));
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    document.getElementById('formKmeansEksperimen').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const fileInput = document.getElementById('dropzone-kmeans').files[0];
+        if (!fileInput) {
+            Swal.fire({
+                icon: 'warning', title: 'File Excel Kosong',
+                text: 'Browser menghapus file Excel Anda setelah halaman dimuat ulang. Silakan masuk ke menu Kelola Dataset dan pilih file-nya kembali.'
+            });
+            return;
+        }
+
+        const selectedFeatures = Array.from(document.querySelectorAll('input[name="fiturTarget"]:checked')).map(cb => cb.value);
+        const fd = new FormData();
+        fd.append('fileMaster', fileInput);
+        fd.append('k', document.getElementById('rangeK').value);
+        fd.append('fitur', JSON.stringify(selectedFeatures));
+        
+        // MENGIRIM DATA MODE MONETARY (KPI / MURNI) DAN PARAMETER LAINNYA
+        fd.append('mode_monetary', document.getElementById('paramModeMonetary').value);
+        fd.append('batas_hari', document.getElementById('paramBatasHari').value);
+        fd.append('target_omzet', document.getElementById('paramTargetOmzet').value);
+        fd.append('target_freq', document.getElementById('paramTargetFreq').value);
+        fd.append('bobot_r', document.getElementById('paramBobotR').value);
+        fd.append('bobot_f', document.getElementById('paramBobotF').value);
+        fd.append('bobot_m', document.getElementById('paramBobotM').value);
+
+        Swal.fire({ title: 'AI Sedang Bekerja...', text: 'Mengkalkulasi model K-Means dengan parameter terbaru...', didOpen: () => Swal.showLoading() });
+
+        try {
+            const resp = await fetch('/kmeans', { method: 'POST', body: fd });
+            const res = await resp.json();
+
+            if (res.status === 'success') {
+                sessionStorage.setItem('kmeansData', JSON.stringify(res));
+                renderKmeansUI(res);
+                Swal.close();
+                switchView('dashboard');
+            } else { throw new Error(res.pesan); }
+        } catch (err) { Swal.fire('Error', err.message || 'Gagal memproses AI.', 'error'); }
+    });
+
+    function renderKmeansUI(res) {
+        globalKmeansData = res.data;
+        globalGugurData = res.mitra_gugur || [];
+
+        document.getElementById('totMitra').textContent = res.total_mitra;
+        document.getElementById('totOmzet').textContent = res.total_omzet;
+        document.getElementById('valSilhouette').textContent = res.evaluasi_model.silhouette;
+        document.getElementById('valIterasi').textContent = res.evaluasi_model.iterasi;
+
+        const filterSelect = document.getElementById('filterCluster');
+        const uniqueClusters = [...new Set(res.data.map(d => d.Kategori_Behavior))];
+        filterSelect.innerHTML = '<option value="Semua">Semua Segmen</option>' + uniqueClusters.map(c => `<option value="${c}">${c}</option>`).join('');
+
+        document.getElementById('centroidBody').innerHTML = res.transparansi.map(c => {
+            let col = c.Kategori_Behavior === 'Mitra Bintang' ? 'text-amber-500' : c.Kategori_Behavior === 'Mitra Potensial' ? 'text-blue-600' : 'text-red-600';
+            return `<tr class="border-b"><td class="px-4 py-3 font-bold ${col}">${c.Kategori_Behavior}</td><td class="px-4 py-3 text-center">${c.Recency} Hari</td><td class="px-4 py-3 text-center">${c.Frequency}x</td><td class="px-4 py-3 text-right font-bold text-green-600">${c.Monetary_Str}</td></tr>`;
+        }).join('');
+
+        document.getElementById('searchInput').value = '';
+        updateKmeansTable('Semua', '');
+
+        if (globalGugurData.length > 0) {
+            document.getElementById('containerMitraGugur').classList.remove('hidden');
+            document.getElementById('badgeMitraGugur').textContent = globalGugurData.length + " Mitra Tereliminasi";
+            document.getElementById('searchInputGugur').value = '';
+            updateGugurTable('');
+        } else {
+            document.getElementById('containerMitraGugur').classList.add('hidden');
+        }
+
+        if (myChartPCA) myChartPCA.destroy();
+        const warnaDinamis = ['#f59e0b', '#2563eb', '#dc2626', '#10b981', '#8b5cf6', '#ec4899'];
+        const datasetsPCA = uniqueClusters.map((c, index) => {
+            let bgColor = warnaDinamis[index % warnaDinamis.length];
+            if (c === 'Mitra Bintang') bgColor = '#f59e0b';
+            if (c === 'Mitra Potensial') bgColor = '#2563eb';
+            if (c === 'Mitra Rawan Gugur') bgColor = '#dc2626';
+
+            return {
+                label: c,
+                data: res.data.filter(d => d.Kategori_Behavior === c).map(d => ({ 
+                    x: d.PCA_X, 
+                    y: d.PCA_Y, 
+                    nama: d['Nama Customer'] 
+                })),
+                backgroundColor: bgColor, pointRadius: 6
+            };
+        });
+
+        myChartPCA = new Chart(document.getElementById('chartPCA'), {
+            type: 'scatter', 
+            data: { datasets: datasetsPCA },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let namaMitra = context.raw.nama || 'Tidak Diketahui';
+                                let clusterName = context.dataset.label || '';
+                                return `${clusterName} : ${namaMitra}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        if (myChartElbow) myChartElbow.destroy();
+        myChartElbow = new Chart(document.getElementById('chartElbow'), {
+            type: 'line',
+            data: {
+                labels: res.grafik_elbow.labels,
+                datasets: [{
+                    label: 'Inertia', data: res.grafik_elbow.data,
+                    borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)', fill: true, tension: 0.4
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        document.getElementById('btnDownloadKmeans').onclick = () => downloadExcel(res.file_b64, `Hasil_Eksperimen_KMeans_Aktif.xlsx`);
+    }
+
+    // ==========================================
+    // LOGIKA FILTER & PENCARIAN (TABEL AKTIF DENGAN KOLOM DINAMIS)
+    // ==========================================
+    function updateKmeansTable(filterCluster, searchQuery) {
+        const tbody = document.getElementById('tableBodyKmeans');
+        const theadRow = document.querySelector("#tableBodyKmeans").closest("table").querySelector("thead tr");
+        
+        const resData = JSON.parse(sessionStorage.getItem('kmeansData'));
+        const fiturTerpilih = resData.fitur_terpilih || [];
+
+        let headerHTML = `<th class="px-6 py-4 w-12 text-center">No.</th><th class="px-6 py-4">Nama Customer</th>`;
+        fiturTerpilih.forEach(f => { headerHTML += `<th class="px-6 py-4">${f}</th>`; });
+        headerHTML += `<th class="px-6 py-4">Segmen (Klaster)</th><th class="px-6 py-4 text-center">Recency</th><th class="px-6 py-4 text-center">Freq</th><th class="px-6 py-4 text-right">Monetary</th><th class="px-6 py-4">Keterangan Profil</th>`;
+        theadRow.innerHTML = headerHTML;
+
+        const searchLower = searchQuery.toLowerCase().trim();
+        const filtered = globalKmeansData.filter(d => {
+            const matchCluster = filterCluster === 'Semua' || d.Kategori_Behavior === filterCluster;
+            const matchName = d['Nama Customer'].toLowerCase().includes(searchLower);
+            return matchCluster && matchName;
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = '';
+            document.getElementById('noDataMessage').classList.remove('hidden');
+        } else {
+            document.getElementById('noDataMessage').classList.add('hidden');
+            
+            tbody.innerHTML = filtered.map((r, index) => {
+                let badge = 'bg-gray-100 text-gray-700 border border-gray-200';
+                if (r.Kategori_Behavior === 'Mitra Bintang') badge = 'bg-amber-100 text-amber-700 border border-amber-200';
+                if (r.Kategori_Behavior === 'Mitra Potensial') badge = 'bg-blue-100 text-blue-700 border border-blue-200';
+                if (r.Kategori_Behavior === 'Mitra Rawan Gugur') badge = 'bg-red-100 text-red-700 border border-red-200';
+
+                let rowHTML = `<tr class="border-b hover:bg-gray-50 transition"><td class="px-6 py-4 text-center font-bold text-gray-500">${index + 1}</td><td class="px-6 py-4 font-bold text-gray-800">${r['Nama Customer']}</td>`;
+                
+                fiturTerpilih.forEach(f => {
+                    rowHTML += `<td class="px-6 py-4 text-xs font-semibold text-slate-600">${r[f] || '-'}</td>`;
+                });
+
+                rowHTML += `
+                    <td class="px-6 py-4"><span class="px-2 py-1 rounded text-[10px] font-bold ${badge}">${r.Kategori_Behavior}</span></td>
+                    <td class="px-6 py-4 text-center">${r.Recency} Hr</td>
+                    <td class="px-6 py-4 text-center">${r.Frequency}x</td>
+                    <td class="px-6 py-4 text-right font-mono font-bold text-green-600">${r.Monetary_Str}</td>
+                    <td class="px-6 py-4 text-xs italic text-gray-500 min-w-[300px]">${r.Keterangan}</td>
+                </tr>`;
+                
+                return rowHTML;
+            }).join('');
+        }
+    }
+
+    document.getElementById('filterCluster').addEventListener('change', (e) => {
+        updateKmeansTable(e.target.value, document.getElementById('searchInput').value);
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+        updateKmeansTable(document.getElementById('filterCluster').value, e.target.value);
+    });
+
+    // ==========================================
+    // LOGIKA FILTER & DOWNLOAD (TABEL GUGUR)
+    // ==========================================
+    function updateGugurTable(searchQuery) {
+        const tbody = document.getElementById('tableBodyGugur');
+        const noDataMsg = document.getElementById('noDataMessageGugur');
+        const searchLower = searchQuery.toLowerCase().trim();
+
+        const filtered = globalGugurData.filter(d => d.nama.toLowerCase().includes(searchLower));
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = '';
+            noDataMsg.classList.remove('hidden');
+        } else {
+            noDataMsg.classList.add('hidden');
+            tbody.innerHTML = filtered.map((m, i) => `
+                <tr class="border-b hover:bg-red-50 transition">
+                    <td class="px-6 py-4 text-center font-bold text-gray-500">${i + 1}</td>
+                    <td class="px-6 py-4 font-bold text-gray-800">${m.nama}</td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="px-3 py-1 rounded-md text-[11px] font-bold bg-gray-200 text-gray-700 tracking-wide uppercase">${m.kategori}</span>
+                    </td>
+                    <td class="px-6 py-4 text-center font-black text-red-600 text-lg">${m.recency_teks}</td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    document.getElementById('searchInputGugur').addEventListener('input', (e) => {
+        updateGugurTable(e.target.value);
+    });
+
+    document.getElementById('btnDownloadGugur').addEventListener('click', () => {
+        if (globalGugurData.length === 0) {
+            return Swal.fire('Kosong', 'Tidak ada data mitra gugur untuk didownload.', 'warning');
+        }
+
+        const excelData = globalGugurData.map((m, i) => ({
+            'No': i + 1,
+            'Nama Mitra': m.nama,
+            'Kategori Pendaftaran': m.kategori,
+            'Status Transaksi Terakhir': m.recency_teks
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(excelData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Daftar_Mitra_Gugur");
+        XLSX.writeFile(wb, "Daftar_Mitra_Gugur_Marhaban.xlsx");
+    });
+
+    // ==========================================
+    // INIT DASHBOARD
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+        const savedMaster = sessionStorage.getItem('masterData_Marhaban');
+        const savedKmeans = sessionStorage.getItem('kmeansData');
+        const savedHeaders = sessionStorage.getItem('kmeansHeaders');
+
+        if (savedMaster && !savedKmeans) {
+            renderMasterUI(JSON.parse(savedMaster));
+            switchView('kelola');
+        }
+
+        if (savedKmeans) {
+            masukKeLangkah2();
+            if (savedHeaders) renderCheckboxes(JSON.parse(savedHeaders));
+            renderKmeansUI(JSON.parse(savedKmeans));
+            switchView('dashboard');
+        } else {
+            switchView('kelola');
+        }
+    });
+</script>
+{% endblock %}

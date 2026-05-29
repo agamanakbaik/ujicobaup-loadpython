@@ -1,0 +1,216 @@
+{% extends 'base.html' %} {% block title %}Prediksi Pembelian (Random Forest){% endblock %} {% block content %}
+<div class="max-w-7xl mx-auto space-y-8 pb-12">
+
+    <div class="bg-white rounded-xl shadow-sm p-8 border-t-4 border-purple-500">
+        <h2 class="text-xl font-bold text-gray-800 mb-2">🤖 AI Prediction (Random Forest)</h2>
+        <p class="text-gray-600 mb-6 text-sm">Upload dataset penjualan dan atur parameter model untuk memprediksi produk bulan depan.</p>
+
+        <form id="formRF" class="grid grid-cols-1 md:grid-cols-12 gap-6">
+            <div class="md:col-span-6 space-y-2">
+                <label class="block text-xs font-bold text-gray-500 uppercase">Dataset Penjualan (.xlsx)</label>
+                <input type="file" id="fileDataset" accept=".xlsx" required class="block w-full text-sm border border-gray-300 p-2.5 rounded-lg bg-gray-50 focus:ring-2 focus:ring-purple-500" />
+            </div>
+
+            <div class="md:col-span-6 grid grid-cols-2 gap-4 bg-purple-50 p-4 rounded-lg border border-purple-100">
+                <div>
+                    <label class="block text-xs font-bold text-purple-700 uppercase mb-1">Jumlah Pohon (n_trees)</label>
+                    <input type="number" id="n_trees" value="100" min="10" max="500" class="w-full p-2 border rounded-lg text-sm font-bold text-gray-700 focus:ring-2 focus:ring-purple-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-purple-700 uppercase mb-1">Max Depth (Opsional)</label>
+                    <input type="number" id="max_depth" placeholder="Auto" min="1" class="w-full p-2 border rounded-lg text-sm font-bold text-gray-700 focus:ring-2 focus:ring-purple-500">
+                </div>
+            </div>
+
+            <div class="md:col-span-12 mt-2">
+                <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 transition text-white py-3 rounded-lg font-bold shadow-md flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                    Jalankan Pelatihan Model AI
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div id="hasilRF" class="hidden space-y-8 animate-fade-in">
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 flex items-center gap-4">
+                <div class="p-3 bg-green-100 text-green-600 rounded-lg"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase">Akurasi Model</p>
+                    <h4 class="text-2xl font-black text-gray-800" id="valAkurasi">0%</h4>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 flex items-center gap-4">
+                <div class="p-3 bg-blue-100 text-blue-600 rounded-lg"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg></div>
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase">Presisi</p>
+                    <h4 class="text-2xl font-black text-gray-800" id="valPresisi">0%</h4>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 flex items-center gap-4">
+                <div class="p-3 bg-amber-100 text-amber-600 rounded-lg"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg></div>
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase">Recall</p>
+                    <h4 class="text-2xl font-black text-gray-800" id="valRecall">0%</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-1 space-y-6">
+                <div class="bg-white rounded-xl shadow-md p-6 border border-purple-100 sticky top-4">
+                    <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        🔍 Cari Spesifik Mitra
+                    </h3>
+                    <input type="text" id="searchMitra" placeholder="Ketik nama mitra..." class="w-full p-3 border border-gray-300 rounded-xl mb-4 focus:ring-2 focus:ring-purple-500 outline-none text-sm">
+
+                    <div id="detailPersonal" class="hidden bg-purple-50 p-5 rounded-xl border border-purple-200">
+                        <p class="text-xs font-bold text-purple-600 uppercase mb-1">Rekomendasi NBO:</p>
+                        <h4 id="namaTerpilih" class="font-black text-gray-900 text-lg mb-4 border-b border-purple-200 pb-2">-</h4>
+                        <div id="listPrediksiPersonal" class="space-y-3">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-5 bg-gray-50 border-b flex justify-between items-center">
+                        <h3 class="font-bold text-gray-800">📋 Tabel Prediksi (Next Best Offer)</h3>
+                        <span class="bg-purple-600 text-white px-3 py-1 rounded-full text-xs font-bold shadow-sm" id="badgeTotal">-</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-[600px]">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-white sticky top-0 shadow-sm text-xs uppercase font-bold text-gray-600">
+                                <tr>
+                                    <th class="p-4">Nama Mitra</th>
+                                    <th class="p-4">Rekomendasi #1</th>
+                                    <th class="p-4 text-right">Probabilitas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBodyRF"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .animate-fade-in {
+        animation: fadeIn 0.4s ease-out forwards;
+    }
+</style>
+{% endblock %} {% block scripts %}
+<script>
+    let globalDataRF = [];
+
+    document.getElementById('formRF').onsubmit = async(e) => {
+        e.preventDefault();
+
+        const fd = new FormData();
+        fd.append('fileDataset', document.getElementById('fileDataset').files[0]);
+        fd.append('n_trees', document.getElementById('n_trees').value);
+        fd.append('max_depth', document.getElementById('max_depth').value);
+
+        Swal.fire({
+            title: 'AI Sedang Belajar...',
+            text: 'Mengekstrak pola pembelian masa lalu untuk memprediksi masa depan.',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        });
+
+        try {
+            const resp = await fetch('/proses_rf', {
+                method: 'POST',
+                body: fd
+            });
+            const res = await resp.json();
+
+            if (res.status === 'success') {
+                globalDataRF = res.data;
+
+                // Tampilkan Metrik Evaluasi
+                document.getElementById('valAkurasi').textContent = res.metrik.accuracy + "%";
+                document.getElementById('valPresisi').textContent = res.metrik.precision + "%";
+                document.getElementById('valRecall').textContent = res.metrik.recall + "%";
+
+                renderRF(res);
+                Swal.fire('Selesai!', 'Model Random Forest telah selesai dilatih dan diuji.', 'success');
+            } else {
+                Swal.fire('Error', res.pesan, 'error');
+            }
+        } catch (e) {
+            Swal.fire('Error', 'Gagal memproses data dengan AI.', 'error');
+        }
+    };
+
+    function renderRF(res) {
+        document.getElementById('hasilRF').classList.remove('hidden');
+        document.getElementById('badgeTotal').textContent = res.total_pelanggan + " Pelanggan";
+
+        // Render Tabel Global
+        const tbody = document.getElementById('tableBodyRF');
+        tbody.innerHTML = res.data.map(item => {
+            // Ambil prediksi urutan pertama
+            const topProd = item.prediksi.length > 0 ? item.prediksi[0] : {
+                produk: "Tidak ada data",
+                skor: 0
+            };
+
+            return `
+            <tr class="border-b hover:bg-purple-50 transition cursor-pointer" onclick="showDetail('${item.pelanggan}')">
+                <td class="p-4 font-bold text-gray-800">${item.pelanggan}</td>
+                <td class="p-4 text-purple-700 font-medium">${topProd.produk}</td>
+                <td class="p-4 font-black text-right">${topProd.skor}%</td>
+            </tr>
+            `;
+        }).join('');
+    }
+
+    // Fungsi Cari Spesifik Mitra
+    document.getElementById('searchMitra').addEventListener('input', function(e) {
+        const val = e.target.value.toLowerCase();
+        if (val.length < 2) return;
+
+        const found = globalDataRF.find(i => i.pelanggan.toLowerCase().includes(val));
+        if (found) showDetail(found.pelanggan);
+    });
+
+    function showDetail(nama) {
+        const data = globalDataRF.find(i => i.pelanggan === nama);
+        if (!data) return;
+
+        document.getElementById('detailPersonal').classList.remove('hidden');
+        document.getElementById('namaTerpilih').textContent = data.pelanggan;
+
+        if (data.prediksi.length === 0) {
+            document.getElementById('listPrediksiPersonal').innerHTML = '<p class="text-sm text-gray-500 italic">Data tidak cukup untuk diprediksi.</p>';
+            return;
+        }
+
+        document.getElementById('listPrediksiPersonal').innerHTML = data.prediksi.map((p, idx) => {
+            let badgeColor = idx === 0 ? 'bg-purple-600 text-white' : 'bg-purple-100 text-purple-700';
+            return `
+            <div class="flex justify-between items-center bg-white p-3 rounded-lg border border-purple-100 shadow-sm">
+                <span class="text-sm font-bold text-gray-700 truncate mr-2" title="${p.produk}">#${idx+1} ${p.produk}</span>
+                <span class="text-xs ${badgeColor} px-2 py-1 rounded font-black shadow-sm">${p.skor}%</span>
+            </div>
+            `;
+        }).join('');
+    }
+</script>
+{% endblock %}
